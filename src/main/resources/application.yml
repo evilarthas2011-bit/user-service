@@ -1,5 +1,5 @@
 server:
-  port: 8081
+ port: 8081
 
 spring:
   application:
@@ -7,6 +7,10 @@ spring:
 
   config:
     import: optional:file:.env[.properties]
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
 
   datasource:
     url: ${DB_URL}
@@ -24,7 +28,3 @@ spring:
       hibernate:
         format_sql: true
 
-
-  liquibase:
-    enabled: true
-    change-log: classpath:db/changelog/db.changelog-master.yaml
