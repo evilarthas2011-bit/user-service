@@ -34,5 +34,7 @@ build/
 .vscode/
 
 
-
+.env
+*.env
+!.env.example
 application-local.yml
