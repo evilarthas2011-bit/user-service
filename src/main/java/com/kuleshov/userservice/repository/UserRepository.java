@@ -1,6 +1,5 @@
 package com.kuleshov.userservice.repository;
 
-
 import com.kuleshov.userservice.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,23 +17,19 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
     Optional<User> findByEmail(String email);
-
     boolean existsByEmail(String email);
-
     List<User> findByActiveTrue();
+    Page<User> findByActiveTrue(Pageable pageable);
+    List<User> findByBirthDateAfter(LocalDate date);
 
-    List<User> findByActiveFalse();
-
-    List<User> findByBirthDateAfter(LocalDate birthDateAfter);
+    @Query("SELECT COUNT(u) FROM User u WHERE u.active = true")
+    long countActiveUsers();
 
     @Query("""
            SELECT u FROM User u
            WHERE LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%'))
            """)
     List<User> findByNameContainingIgnoreCase(@Param("name") String name);
-
-    @Query("SELECT COUNT(u) FROM User u WHERE u.active = true")
-    long countActiveUsers();
 
     @Query(value = """
            SELECT EXTRACT(YEAR FROM created_at) AS year,
@@ -46,5 +41,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
            """, nativeQuery = true)
     List<Object[]> countRegistrationsByMonth();
 
-    Page<User> findByActiveTrue(Pageable pageable);
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.paymentCards WHERE u.id = :id")
+    Optional<User> findByIdWithCards(@Param("id") Long id);
 }
