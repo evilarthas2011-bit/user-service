@@ -4,13 +4,12 @@ on:
   push:
     branches: [feat/JAC-1-user-service]
   pull_request:
-    branches: [feat/JAC-1-user-service]
+    branches: [main]
 
 jobs:
   build-and-test:
     name: Build and Test
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -22,18 +21,19 @@ jobs:
           distribution: 'corretto'
           cache: maven
 
-      - name: Build project
+      - name: Make mvnw executable
+        run: chmod +x mvnw
+
+      - name: Build
         run: ./mvnw -B clean compile
 
-      - name: Run tests
+      - name: Test
         run: ./mvnw -B test
-
 
   sonar-analysis:
     name: SonarQube Analysis
     runs-on: ubuntu-latest
     needs: build-and-test
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -47,33 +47,26 @@ jobs:
           distribution: 'corretto'
           cache: maven
 
-      - name: Cache SonarQube packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-          restore-keys: ${{ runner.os }}-sonar
+      - name: Make mvnw executable
+        run: chmod +x mvnw
 
-      - name: Build and analyze
+      - name: Build classes
+        run: ./mvnw -B clean verify -DskipTests
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          ./mvnw -B verify sonar:sonar \
-            -Dsonar.projectKey=evilarthas2011-bit_user-service \
-            -Dsonar.organization=evilarthas2011-bit \
-            -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.sources=src/main/java \
-            -Dsonar.java.binaries=target/classes \
-            -Dsonar.tests=src/test/java \
-            -Dsonar.java.test.binaries=target/test-classes
-
+        with:
+          args: >
+            -Dsonar.projectKey=evilarthas2011-bit_user-service
+            -Dsonar.organization=evilarthas2011-bit
 
   docker-build:
     name: Build Docker Image
     runs-on: ubuntu-latest
     needs: sonar-analysis
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -88,4 +81,4 @@ jobs:
           push: false
           tags: user-service:${{ github.sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max git add .github/workflows/ci.yml
