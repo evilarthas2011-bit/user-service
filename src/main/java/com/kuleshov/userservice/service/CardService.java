@@ -1,13 +1,14 @@
 package com.kuleshov.userservice.service;
 
-
 import com.kuleshov.userservice.entity.PaymentCard;
 import com.kuleshov.userservice.entity.User;
+import com.kuleshov.userservice.exception.DuplicateResourceException;
+import com.kuleshov.userservice.exception.LimitExceededException;
+import com.kuleshov.userservice.exception.NotFoundException;
 import com.kuleshov.userservice.repository.PaymentCardRepository;
 import com.kuleshov.userservice.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class CardService {
 
     private static final Logger log = LoggerFactory.getLogger(CardService.class);
@@ -25,7 +27,6 @@ public class CardService {
     private final PaymentCardRepository cardRepository;
     private final UserRepository userRepository;
 
-    @Autowired
     public CardService(PaymentCardRepository cardRepository, UserRepository userRepository) {
         this.cardRepository = cardRepository;
         this.userRepository = userRepository;
@@ -34,57 +35,46 @@ public class CardService {
     @Transactional
     public PaymentCard createCard(Long userId, PaymentCard card) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+                .orElseThrow(() -> new NotFoundException("User not found: " + userId));
 
         long currentCount = cardRepository.countByUserId(userId);
         if (currentCount >= MAX_CARDS_PER_USER) {
-            throw new IllegalStateException(
-                    String.format("User %d already has maximum %d cards",
-                            userId, MAX_CARDS_PER_USER)
-            );
+            throw new LimitExceededException(
+                    String.format("User %d already has maximum %d cards", userId, MAX_CARDS_PER_USER));
         }
 
         if (cardRepository.findByNumber(card.getNumber()).isPresent()) {
-            throw new IllegalArgumentException(
-                    "Card with number " + maskCardNumber(card.getNumber()) + " already exists"
-            );
+            throw new DuplicateResourceException(
+                    "Card with number " + maskCardNumber(card.getNumber()) + " already exists");
         }
 
         user.addCard(card);
-
         userRepository.save(user);
-
         log.info("Created card id={} for user id={}", card.getId(), userId);
         return card;
     }
 
-    @Transactional(readOnly = true)
     public PaymentCard getById(Long id) {
         return cardRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Card not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Card not found: " + id));
     }
 
-    @Transactional(readOnly = true)
     public List<PaymentCard> getByUserId(Long userId) {
         return cardRepository.findByUserId(userId);
     }
 
-    @Transactional(readOnly = true)
     public Page<PaymentCard> getByUserId(Long userId, Pageable pageable) {
         return cardRepository.findByUserId(userId, pageable);
     }
 
-    @Transactional(readOnly = true)
     public Page<PaymentCard> getAll(Specification<PaymentCard> spec, Pageable pageable) {
         return cardRepository.findAll(spec, pageable);
     }
 
-    @Transactional(readOnly = true)
     public List<PaymentCard> getActiveByUserId(Long userId) {
         return cardRepository.findByUserIdAndActiveTrue(userId);
     }
 
-    @Transactional(readOnly = true)
     public List<PaymentCard> getActiveCardsWithUser(Long userId) {
         return cardRepository.findActiveCardsWithUser(userId);
     }
@@ -92,18 +82,14 @@ public class CardService {
     @Transactional
     public PaymentCard updateCard(Long id, PaymentCard updatedCard) {
         PaymentCard existing = getById(id);
-
         if (!existing.getNumber().equals(updatedCard.getNumber())
                 && cardRepository.existsByNumberExcludingId(updatedCard.getNumber(), id)) {
-            throw new IllegalArgumentException(
-                    "Card number " + maskCardNumber(updatedCard.getNumber()) + " is already taken"
-            );
+            throw new DuplicateResourceException(
+                    "Card number " + maskCardNumber(updatedCard.getNumber()) + " is already taken");
         }
-
         existing.setNumber(updatedCard.getNumber());
         existing.setHolder(updatedCard.getHolder());
         existing.setExpirationDate(updatedCard.getExpirationDate());
-
         PaymentCard saved = cardRepository.save(existing);
         log.info("Updated card id={}", saved.getId());
         return saved;
@@ -128,7 +114,7 @@ public class CardService {
     @Transactional
     public void deleteById(Long id) {
         if (!cardRepository.existsById(id)) {
-            throw new RuntimeException("Card not found: " + id);
+            throw new NotFoundException("Card not found: " + id);
         }
         cardRepository.deleteById(id);
         log.info("Deleted card id={}", id);

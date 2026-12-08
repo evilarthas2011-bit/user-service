@@ -1,0 +1,82 @@
+package com.kuleshov.userservice.controller;
+
+import com.kuleshov.userservice.dto.PageResponse;
+import com.kuleshov.userservice.dto.PaymentCardRequest;
+import com.kuleshov.userservice.dto.PaymentCardResponse;
+import com.kuleshov.userservice.entity.PaymentCard;
+import com.kuleshov.userservice.mapper.PaymentCardMapper;
+import com.kuleshov.userservice.service.CardService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/cards")
+public class PaymentCardController {
+
+    private final CardService cardService;
+    private final PaymentCardMapper cardMapper;
+
+    public PaymentCardController(CardService cardService, PaymentCardMapper cardMapper) {
+        this.cardService = cardService;
+        this.cardMapper = cardMapper;
+    }
+
+    @PostMapping("/users/{userId}/cards")
+    public ResponseEntity<PaymentCardResponse> createCard(@PathVariable Long userId,
+                                                          @Valid @RequestBody PaymentCardRequest request) {
+        PaymentCard entity = cardMapper.toEntity(request);
+        PaymentCard created = cardService.createCard(userId, entity);
+        PaymentCardResponse response = cardMapper.toResponse(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<PaymentCardResponse> getCard(@PathVariable Long id) {
+        PaymentCard card = cardService.getById(id);
+        PaymentCardResponse response = cardMapper.toResponse(card);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/users/{userId}/cards")
+    public ResponseEntity<PageResponse<PaymentCardResponse>> getCardsByUser(
+            @PathVariable Long userId,
+            Pageable pageable) {
+        Page<PaymentCard> page = cardService.getByUserId(userId, pageable);
+        Page<PaymentCardResponse> dtoPage = page.map(cardMapper::toResponse);
+        return ResponseEntity.ok(PageResponse.from(dtoPage));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<PaymentCardResponse> updateCard(@PathVariable Long id,
+                                                          @Valid @RequestBody PaymentCardRequest request) {
+        PaymentCard existing = cardService.getById(id);
+        cardMapper.updateEntity(request, existing);
+        PaymentCard updated = cardService.updateCard(id, existing);
+        PaymentCardResponse response = cardMapper.toResponse(updated);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{id}/activate")
+    public ResponseEntity<PaymentCardResponse> activateCard(@PathVariable Long id) {
+        PaymentCard card = cardService.activate(id);
+        PaymentCardResponse response = cardMapper.toResponse(card);
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public ResponseEntity<PaymentCardResponse> deactivateCard(@PathVariable Long id) {
+        PaymentCard card = cardService.deactivate(id);
+        PaymentCardResponse response = cardMapper.toResponse(card);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCard(@PathVariable Long id) {
+        cardService.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+}
