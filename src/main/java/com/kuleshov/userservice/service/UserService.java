@@ -8,6 +8,9 @@ import com.kuleshov.userservice.mapper.UserMapper;
 import com.kuleshov.userservice.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -44,6 +47,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("User not found with id: " + id));
     }
 
+    @Cacheable(value = "users", key = "#id")
     public UserResponse getByIdAsResponse(Long id) {
         User user = getById(id);
         return userMapper.toResponse(user);
@@ -75,6 +79,7 @@ public class UserService {
         return userRepository.countActiveUsers();
     }
 
+    @CacheEvict(value = "users", key = "#id")
     @Transactional
     public User updateUser(Long id, User updatedUser) {
         User existing = getById(id);
@@ -91,6 +96,7 @@ public class UserService {
         return saved;
     }
 
+    @CachePut(value = "users", key = "#id")
     @Transactional
     public User activate(Long id) {
         User user = getById(id);
@@ -99,6 +105,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @CachePut(value = "users", key = "#id")
     @Transactional
     public User deactivate(Long id) {
         User user = getById(id);
@@ -107,6 +114,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @CacheEvict(value = "users", key = "#id")
     @Transactional
     public void deleteById(Long id) {
         if (!userRepository.existsById(id)) {

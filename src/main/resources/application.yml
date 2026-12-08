@@ -4,6 +4,16 @@ server:
 spring:
   application:
     name: user-service
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+      cache-null-values: false
+      key-prefix: "user-service::"
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
 
   config:
     import: optional:file:.env[.properties]

@@ -1,5 +1,6 @@
 package com.kuleshov.userservice.dto;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,5 +15,5 @@ public record UserResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         List<PaymentCardResponse> cards
-) {
+) implements Serializable {
 }

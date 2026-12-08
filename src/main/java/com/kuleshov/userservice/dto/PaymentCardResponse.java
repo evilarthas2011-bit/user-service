@@ -1,5 +1,6 @@
 package com.kuleshov.userservice.dto;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 
@@ -11,5 +12,5 @@ public record PaymentCardResponse(
         Boolean active,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
-) {
+)  implements Serializable {
 }
