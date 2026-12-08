@@ -54,7 +54,7 @@ jobs:
         run: ./mvnw -B clean verify -DskipTests
 
       - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v4
+        uses: SonarSource/sonarqube-scan-action@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -81,4 +81,4 @@ jobs:
           push: false
           tags: user-service:${{ github.sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max git add .github/workflows/ci.yml
+          cache-to: type=gha,mode=max
