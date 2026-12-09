@@ -5,6 +5,7 @@ import com.kuleshov.userservice.dto.PaymentCardRequest;
 import com.kuleshov.userservice.dto.PaymentCardResponse;
 import com.kuleshov.userservice.entity.PaymentCard;
 import com.kuleshov.userservice.mapper.PaymentCardMapper;
+import com.kuleshov.userservice.security.AccessGuard;
 import com.kuleshov.userservice.service.CardService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -19,15 +20,21 @@ public class PaymentCardController {
 
     private final CardService cardService;
     private final PaymentCardMapper cardMapper;
+    private final AccessGuard accessGuard;
 
-    public PaymentCardController(CardService cardService, PaymentCardMapper cardMapper) {
+    public PaymentCardController(CardService cardService,
+                                 PaymentCardMapper cardMapper,
+                                 AccessGuard accessGuard) {
         this.cardService = cardService;
         this.cardMapper = cardMapper;
+        this.accessGuard = accessGuard;
     }
 
     @PostMapping("/users/{userId}/cards")
     public ResponseEntity<PaymentCardResponse> createCard(@PathVariable Long userId,
                                                           @Valid @RequestBody PaymentCardRequest request) {
+        accessGuard.checkUserAccess(userId);
+
         PaymentCard entity = cardMapper.toEntity(request);
         PaymentCard created = cardService.createCard(userId, entity);
         PaymentCardResponse response = cardMapper.toResponse(created);
@@ -36,6 +43,8 @@ public class PaymentCardController {
 
     @GetMapping("/{id}")
     public ResponseEntity<PaymentCardResponse> getCard(@PathVariable Long id) {
+        accessGuard.checkCardAccess(id);
+
         PaymentCard card = cardService.getById(id);
         PaymentCardResponse response = cardMapper.toResponse(card);
         return ResponseEntity.ok(response);
@@ -45,6 +54,8 @@ public class PaymentCardController {
     public ResponseEntity<PageResponse<PaymentCardResponse>> getCardsByUser(
             @PathVariable Long userId,
             Pageable pageable) {
+        accessGuard.checkUserAccess(userId);
+
         Page<PaymentCard> page = cardService.getByUserId(userId, pageable);
         Page<PaymentCardResponse> dtoPage = page.map(cardMapper::toResponse);
         return ResponseEntity.ok(PageResponse.from(dtoPage));
@@ -53,6 +64,8 @@ public class PaymentCardController {
     @PutMapping("/{id}")
     public ResponseEntity<PaymentCardResponse> updateCard(@PathVariable Long id,
                                                           @Valid @RequestBody PaymentCardRequest request) {
+        accessGuard.checkCardAccess(id);
+
         PaymentCard existing = cardService.getById(id);
         cardMapper.updateEntity(request, existing);
         PaymentCard updated = cardService.updateCard(id, existing);
@@ -62,6 +75,8 @@ public class PaymentCardController {
 
     @PatchMapping("/{id}/activate")
     public ResponseEntity<PaymentCardResponse> activateCard(@PathVariable Long id) {
+        accessGuard.checkCardAccess(id);
+
         PaymentCard card = cardService.activate(id);
         PaymentCardResponse response = cardMapper.toResponse(card);
         return ResponseEntity.ok(response);
@@ -69,6 +84,8 @@ public class PaymentCardController {
 
     @PatchMapping("/{id}/deactivate")
     public ResponseEntity<PaymentCardResponse> deactivateCard(@PathVariable Long id) {
+        accessGuard.checkCardAccess(id);
+
         PaymentCard card = cardService.deactivate(id);
         PaymentCardResponse response = cardMapper.toResponse(card);
         return ResponseEntity.ok(response);
@@ -76,6 +93,8 @@ public class PaymentCardController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCard(@PathVariable Long id) {
+        accessGuard.checkCardAccess(id);
+
         cardService.deleteById(id);
         return ResponseEntity.noContent().build();
     }

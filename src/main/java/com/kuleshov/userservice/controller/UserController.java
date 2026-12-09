@@ -5,6 +5,7 @@ import com.kuleshov.userservice.dto.UserRequest;
 import com.kuleshov.userservice.dto.UserResponse;
 import com.kuleshov.userservice.entity.User;
 import com.kuleshov.userservice.mapper.UserMapper;
+import com.kuleshov.userservice.security.AccessGuard;
 import com.kuleshov.userservice.service.UserService;
 import com.kuleshov.userservice.specification.UserSpecifications;
 import jakarta.validation.Valid;
@@ -23,10 +24,14 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final AccessGuard accessGuard;
 
-    public UserController(UserService userService, UserMapper userMapper) {
+    public UserController(UserService userService,
+                          UserMapper userMapper,
+                          AccessGuard accessGuard) {
         this.userService = userService;
         this.userMapper = userMapper;
+        this.accessGuard = accessGuard;
     }
 
     @PostMapping
@@ -39,6 +44,9 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+
+        accessGuard.checkUserAccess(id);
+
         UserResponse response = userService.getByIdAsResponse(id);
         return ResponseEntity.ok(response);
     }
@@ -62,6 +70,8 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(@PathVariable Long id,
                                                    @Valid @RequestBody UserRequest request) {
+        accessGuard.checkUserAccess(id);
+
         User existing = userService.getById(id);
         userMapper.updateEntity(request, existing);
         User updated = userService.updateUser(id, existing);
