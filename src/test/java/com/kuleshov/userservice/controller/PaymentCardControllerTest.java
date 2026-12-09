@@ -8,6 +8,7 @@ import com.kuleshov.userservice.exception.DuplicateResourceException;
 import com.kuleshov.userservice.exception.LimitExceededException;
 import com.kuleshov.userservice.exception.NotFoundException;
 import com.kuleshov.userservice.mapper.PaymentCardMapper;
+import com.kuleshov.userservice.security.AccessGuard;
 import com.kuleshov.userservice.security.JwtAuthenticationFilter;
 import com.kuleshov.userservice.service.CardService;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,6 +70,9 @@ class PaymentCardControllerTest {
 
     @MockitoBean
     private PaymentCardMapper cardMapper;
+
+    @MockitoBean
+    private AccessGuard accessGuard;
 
     private PaymentCard testCard;
     private PaymentCardResponse maskedResponse;

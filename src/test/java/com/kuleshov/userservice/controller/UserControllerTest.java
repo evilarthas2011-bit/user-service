@@ -8,6 +8,7 @@ import com.kuleshov.userservice.entity.User;
 import com.kuleshov.userservice.exception.DuplicateResourceException;
 import com.kuleshov.userservice.exception.NotFoundException;
 import com.kuleshov.userservice.mapper.UserMapper;
+import com.kuleshov.userservice.security.AccessGuard;
 import com.kuleshov.userservice.security.JwtAuthenticationFilter;
 import com.kuleshov.userservice.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,6 +71,9 @@ class UserControllerTest {
 
     @MockitoBean
     private UserMapper userMapper;
+
+    @MockitoBean
+    private AccessGuard accessGuard;
 
     private User testUser;
     private UserResponse testResponse;
