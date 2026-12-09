@@ -35,4 +35,7 @@ public interface PaymentCardRepository extends JpaRepository<PaymentCard, Long>,
            )
            """, nativeQuery = true)
     boolean existsByNumberExcludingId(@Param("number") String number, @Param("cardId") Long cardId);
+
+    @Query("select c.user.id from PaymentCard c where c.id = :cardId")
+    Optional<Long> findOwnerIdByCardId(@Param("cardId") Long cardId);
 }
