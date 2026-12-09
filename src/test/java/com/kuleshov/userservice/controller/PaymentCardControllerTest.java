@@ -8,12 +8,16 @@ import com.kuleshov.userservice.exception.DuplicateResourceException;
 import com.kuleshov.userservice.exception.LimitExceededException;
 import com.kuleshov.userservice.exception.NotFoundException;
 import com.kuleshov.userservice.mapper.PaymentCardMapper;
+import com.kuleshov.userservice.security.JwtAuthenticationFilter;
 import com.kuleshov.userservice.service.CardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -37,9 +41,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = PaymentCardController.class,
-        properties = {"spring.cache.type=none"})
-@DisplayName("PaymentCardController integration tests")
+
+
+@WebMvcTest(
+        controllers = PaymentCardController.class,
+        properties = {
+                "spring.cache.type=none",
+                "jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+        },
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE,
+                classes = JwtAuthenticationFilter.class
+        )
+)
+@AutoConfigureMockMvc(addFilters = false)
+@DisplayName("PaymentCardController web layer tests")
 class PaymentCardControllerTest {
 
     @Autowired
