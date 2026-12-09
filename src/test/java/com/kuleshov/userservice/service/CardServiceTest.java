@@ -7,6 +7,7 @@ import com.kuleshov.userservice.exception.LimitExceededException;
 import com.kuleshov.userservice.exception.NotFoundException;
 import com.kuleshov.userservice.repository.PaymentCardRepository;
 import com.kuleshov.userservice.repository.UserRepository;
+import com.kuleshov.userservice.specification.CardSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -284,5 +286,22 @@ class CardServiceTest {
                 .hasMessageContaining("999");
 
         verify(cardRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    @DisplayName("getAll: should return page of cards")
+    void getAll_shouldReturnPage() {
+        Specification<PaymentCard> spec = CardSpecifications.buildFilter(null, null, null);
+        Pageable pageable = PageRequest.of(0, 20);
+        PaymentCard card = new PaymentCard();
+        card.setId(10L);
+
+        when(cardRepository.findAll(spec, pageable))
+                .thenReturn(new PageImpl<>(List.of(card), pageable, 1));
+
+        Page<PaymentCard> result = cardService.getAll(spec, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 }

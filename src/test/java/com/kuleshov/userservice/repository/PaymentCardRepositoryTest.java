@@ -2,12 +2,15 @@ package com.kuleshov.userservice.repository;
 
 import com.kuleshov.userservice.entity.PaymentCard;
 import com.kuleshov.userservice.entity.User;
+import com.kuleshov.userservice.specification.CardSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -164,5 +167,29 @@ class PaymentCardRepositoryTest extends AbstractRepositoryTest {
 
         assertThatThrownBy(() -> cardRepository.saveAndFlush(orphan))
                 .isInstanceOf(Exception.class);
+    }
+
+    @Test
+    @DisplayName("Specification: should filter cards by user name")
+    void specification_shouldFilterByUserName() {
+        newCard("1111222233334444", true);
+        userRepository.saveAndFlush(user);
+
+        Specification<PaymentCard> spec = CardSpecifications.buildFilter("iva", null, null);
+        Page<PaymentCard> page = cardRepository.findAll(spec, PageRequest.of(0, 10));
+
+        assertThat(page.getContent()).hasSize(1);
+        assertThat(page.getContent().get(0).getNumber()).isEqualTo("1111222233334444");
+    }
+
+    @Test
+    @DisplayName("Specification: should return empty when no match")
+    void specification_whenNoMatch_shouldReturnEmpty() {
+        newCard("1111222233334444", true);
+        userRepository.saveAndFlush(user);
+
+        Specification<PaymentCard> spec = CardSpecifications.buildFilter("nonexistent", null, null);
+
+        assertThat(cardRepository.findAll(spec, PageRequest.of(0, 10)).getContent()).isEmpty();
     }
 }

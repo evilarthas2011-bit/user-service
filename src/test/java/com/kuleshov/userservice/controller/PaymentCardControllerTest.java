@@ -21,6 +21,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -285,5 +286,21 @@ class PaymentCardControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(cardService).deleteById(10L);
+    }
+
+    @Test
+    @DisplayName("GET /cards: should return 200 with page")
+    void getAllCards_shouldReturn200() throws Exception {
+        PaymentCard card = new PaymentCard();
+        card.setId(10L);
+        Pageable pageable = PageRequest.of(0, 20);
+
+        when(cardService.getAll(any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(card), pageable, 1));
+        when(cardMapper.toResponse(card)).thenReturn(maskedResponse);
+
+        mockMvc.perform(get("/api/v1/cards"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
     }
 }
