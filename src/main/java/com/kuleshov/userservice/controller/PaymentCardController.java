@@ -7,9 +7,11 @@ import com.kuleshov.userservice.entity.PaymentCard;
 import com.kuleshov.userservice.mapper.PaymentCardMapper;
 import com.kuleshov.userservice.security.AccessGuard;
 import com.kuleshov.userservice.service.CardService;
+import com.kuleshov.userservice.specification.CardSpecifications;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -97,5 +99,19 @@ public class PaymentCardController {
 
         cardService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<PageResponse<PaymentCardResponse>> getAllCards(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String surname,
+            @RequestParam(required = false) Boolean active,
+            Pageable pageable) {
+
+
+        Specification<PaymentCard> spec = CardSpecifications.buildFilter(name, surname, active);
+        Page<PaymentCard> page = cardService.getAll(spec, pageable);
+        Page<PaymentCardResponse> dtoPage = page.map(cardMapper::toResponse);
+        return ResponseEntity.ok(PageResponse.from(dtoPage));
     }
 }
