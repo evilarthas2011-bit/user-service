@@ -36,11 +36,9 @@ jobs:
           cache: maven
 
       - name: Build
-        working-directory: ./user-service
         run: mvn -B clean compile
 
       - name: Test
-        working-directory: ./user-service
         run: mvn -B test
 
       - name: Upload test reports
@@ -48,7 +46,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: user-service/target/surefire-reports/
+          path: target/surefire-reports/
           retention-days: 7
 
       - name: Upload JaCoCo report
@@ -56,18 +54,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: user-service/target/site/jacoco/
+          path: target/site/jacoco/
           retention-days: 7
 
       - name: Package jar
-        working-directory: ./user-service
         run: mvn -B package -DskipTests
 
       - name: Upload jar artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-jar
-          path: user-service/target/*.jar
+          path: target/*.jar
           retention-days: 7
 
   code-analysis:
@@ -92,7 +89,6 @@ jobs:
           cache: maven
 
       - name: SonarQube scan
-        working-directory: ./user-service
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
@@ -117,16 +113,14 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build image
-        working-directory: ./user-service
         run: docker build -t user-service:${{ github.sha }} .
 
       - name: Save image as tar
-        working-directory: ./user-service
         run: docker save user-service:${{ github.sha }} -o user-service-image.tar
 
       - name: Upload image artifact
         uses: actions/upload-artifact@v4
         with:
           name: docker-image
-          path: user-service/user-service-image.tar
+          path: user-service-image.tar
           retention-days: 7
