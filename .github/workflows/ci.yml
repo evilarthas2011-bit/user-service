@@ -1,15 +1,29 @@
-name: CI Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
-    branches: [feat/JAC-1-user-service]
+    branches:
+      - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+      - main
   pull_request:
-    branches: [main]
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
-    name: Build and Test
+    name: Build & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -18,22 +32,52 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '21'
-          distribution: 'corretto'
+          distribution: temurin
           cache: maven
 
-      - name: Make mvnw executable
-        run: chmod +x mvnw
-
       - name: Build
-        run: ./mvnw -B clean compile
+        working-directory: ./user-service
+        run: mvn -B clean compile
 
       - name: Test
-        run: ./mvnw -B test
+        working-directory: ./user-service
+        run: mvn -B test
 
-  sonar-analysis:
-    name: SonarQube Analysis
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: user-service/target/surefire-reports/
+          retention-days: 7
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: user-service/target/site/jacoco/
+          retention-days: 7
+
+      - name: Package jar
+        working-directory: ./user-service
+        run: mvn -B package -DskipTests
+
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: user-service/target/*.jar
+          retention-days: 7
+
+  code-analysis:
+    name: Code Analysis (optional)
     runs-on: ubuntu-latest
     needs: build-and-test
+    if: ${{ vars.SONAR_HOST_URL != '' }}
+    continue-on-error: true
+    timeout-minutes: 25
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -44,29 +88,27 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '21'
-          distribution: 'corretto'
+          distribution: temurin
           cache: maven
 
-      - name: Make mvnw executable
-        run: chmod +x mvnw
-
-      - name: Build classes
-        run: ./mvnw -B clean verify -DskipTests
-
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v6
+      - name: SonarQube scan
+        working-directory: ./user-service
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          args: >
-            -Dsonar.projectKey=evilarthas2011-bit_user-service
-            -Dsonar.organization=evilarthas2011-bit
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        run: >
+          mvn -B verify sonar:sonar
+          -Dsonar.projectKey=user-service
+          -Dsonar.host.url=$SONAR_HOST_URL
+          -Dsonar.token=$SONAR_TOKEN
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
-  docker-build:
-    name: Build Docker Image
+  docker-image:
+    name: Docker image
     runs-on: ubuntu-latest
-    needs: sonar-analysis
+    needs: build-and-test
+    timeout-minutes: 20
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -74,11 +116,17 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Docker image
-        uses: docker/build-push-action@v5
+      - name: Build image
+        working-directory: ./user-service
+        run: docker build -t user-service:${{ github.sha }} .
+
+      - name: Save image as tar
+        working-directory: ./user-service
+        run: docker save user-service:${{ github.sha }} -o user-service-image.tar
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
         with:
-          context: .
-          push: false
-          tags: user-service:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          name: docker-image
+          path: user-service/user-service-image.tar
+          retention-days: 7
