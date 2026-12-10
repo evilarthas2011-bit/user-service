@@ -123,4 +123,12 @@ public class UserService {
         userRepository.deleteById(id);
         log.info("Deleted user id={}", id);
     }
+
+    @Transactional(readOnly = true)
+    public UserResponse getUserByEmail(String email) {
+        log.info("Fetching user by email: {}", email);
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("User with email " + email + " not found"));
+        return userMapper.toResponse(user);
+    }
 }
