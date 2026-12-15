@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://user-service-db:5432/user_service_db
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://user-service-db:5432/user_service_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -11,8 +11,8 @@ spring:
 
   data:
     redis:
-      host: redis-cache
-      port: 6379
+      host: ${REDIS_HOST:redis-cache}
+      port: ${REDIS_PORT:6379}
       timeout: 5000ms
 
 logging:
