@@ -37,4 +37,3 @@ build/
 .env
 *.env
 !.env.example
-application-local.yml
