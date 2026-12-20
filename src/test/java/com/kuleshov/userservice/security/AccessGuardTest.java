@@ -104,4 +104,36 @@ class AccessGuardTest {
         accessGuard.checkCardAccess(10L);
         // заглушка для cardRepository не создана — если бы был запрос, Mockito упал бы на strict stubs
     }
+
+    @Test
+    @DisplayName("USER can look up own profile by email matching JWT login")
+    void user_shouldLookupOwnEmail() {
+        authenticateWithLogin(7L, "ivan@example.com", "USER");
+
+        accessGuard.checkEmailAccess("ivan@example.com");
+    }
+
+    @Test
+    @DisplayName("USER cannot look up another email")
+    void user_shouldNotLookupForeignEmail() {
+        authenticateWithLogin(7L, "ivan@example.com", "USER");
+
+        assertThatThrownBy(() -> accessGuard.checkEmailAccess("petr@example.com"))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("ADMIN can look up any email")
+    void admin_shouldLookupAnyEmail() {
+        authenticateWithLogin(1L, "admin", "ADMIN");
+
+        accessGuard.checkEmailAccess("petr@example.com");
+    }
+
+    private void authenticateWithLogin(Long userId, String login, String role) {
+        AuthenticatedUser principal = new AuthenticatedUser(userId, login, role);
+        var authentication = new UsernamePasswordAuthenticationToken(
+                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
 }

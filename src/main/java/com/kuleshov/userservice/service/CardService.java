@@ -9,6 +9,7 @@ import com.kuleshov.userservice.repository.PaymentCardRepository;
 import com.kuleshov.userservice.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -32,6 +33,7 @@ public class CardService {
         this.userRepository = userRepository;
     }
 
+    @CacheEvict(value = "users", key = "#userId")
     @Transactional
     public PaymentCard createCard(Long userId, PaymentCard card) {
         User user = userRepository.findById(userId)
@@ -79,6 +81,7 @@ public class CardService {
         return cardRepository.findActiveCardsWithUser(userId);
     }
 
+    @CacheEvict(value = "users", allEntries = true)
     @Transactional
     public PaymentCard updateCard(Long id, PaymentCard updatedCard) {
         PaymentCard existing = getById(id);
@@ -95,6 +98,7 @@ public class CardService {
         return saved;
     }
 
+    @CacheEvict(value = "users", allEntries = true)
     @Transactional
     public PaymentCard activate(Long id) {
         PaymentCard card = getById(id);
@@ -103,6 +107,7 @@ public class CardService {
         return cardRepository.save(card);
     }
 
+    @CacheEvict(value = "users", allEntries = true)
     @Transactional
     public PaymentCard deactivate(Long id) {
         PaymentCard card = getById(id);
@@ -111,6 +116,7 @@ public class CardService {
         return cardRepository.save(card);
     }
 
+    @CacheEvict(value = "users", allEntries = true)
     @Transactional
     public void deleteById(Long id) {
         if (!cardRepository.existsById(id)) {

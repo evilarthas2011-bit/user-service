@@ -43,6 +43,21 @@ public class AccessGuard {
         }
     }
 
+    /**
+     * Allows ADMIN to look up any profile by email and a regular user to look up
+     * only their own profile (JWT {@code login} claim equals the account email).
+     * Used by order-service with the caller's forwarded Authorization header.
+     */
+    public void checkEmailAccess(String email) {
+        AuthenticatedUser current = currentUser();
+        if ("ADMIN".equals(current.role())) {
+            return;
+        }
+        if (email == null || current.login() == null || !current.login().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You can access only your own resources");
+        }
+    }
+
     public void checkCardAccess(Long cardId) {
         if (isAdmin()) {
             return;

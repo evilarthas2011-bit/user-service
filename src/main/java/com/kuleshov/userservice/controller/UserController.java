@@ -101,6 +101,7 @@ public class UserController {
 
     @GetMapping("/by-email")
     public ResponseEntity<UserResponse> getUserByEmail(@RequestParam String email) {
+        accessGuard.checkEmailAccess(email);
         return ResponseEntity.ok(userService.getUserByEmail(email));
     }
 }

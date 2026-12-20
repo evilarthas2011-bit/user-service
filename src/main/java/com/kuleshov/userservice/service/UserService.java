@@ -9,7 +9,6 @@ import com.kuleshov.userservice.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -96,7 +95,7 @@ public class UserService {
         return saved;
     }
 
-    @CachePut(value = "users", key = "#id")
+    @CacheEvict(value = "users", key = "#id")
     @Transactional
     public User activate(Long id) {
         User user = getById(id);
@@ -105,7 +104,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    @CachePut(value = "users", key = "#id")
+    @CacheEvict(value = "users", key = "#id")
     @Transactional
     public User deactivate(Long id) {
         User user = getById(id);
