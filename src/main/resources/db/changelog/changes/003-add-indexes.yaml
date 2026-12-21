@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-indexes
+      author: kuleshov
+      comment: Add indexes for foreign key and search filters
+      changes:
+        - createIndex:
+            indexName: idx_payment_cards_user_id
+            tableName: payment_cards
+            columns:
+              - column:
+                  name: user_id
+
+        - createIndex:
+            indexName: idx_users_surname_name
+            tableName: users
+            columns:
+              - column:
+                  name: surname
+              - column:
+                  name: name
+
+        - sql:
+            dbms: postgresql
+            sql: CREATE INDEX idx_users_active ON users (active) WHERE active = true
