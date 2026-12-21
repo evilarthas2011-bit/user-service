@@ -51,9 +51,10 @@ public class CardService {
         }
 
         user.addCard(card);
+        PaymentCard saved = cardRepository.save(card);
         userRepository.save(user);
-        log.info("Created card id={} for user id={}", card.getId(), userId);
-        return card;
+        log.info("Created card id={} for user id={}", saved.getId(), userId);
+        return saved;
     }
 
     public PaymentCard getById(Long id) {

@@ -77,6 +77,7 @@ class CardServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(cardRepository.countByUserId(1L)).thenReturn(0L);
         when(cardRepository.findByNumber("1234567890123456")).thenReturn(Optional.empty());
+        when(cardRepository.save(any(PaymentCard.class))).thenAnswer(inv -> inv.getArgument(0));
 
         PaymentCard result = cardService.createCard(1L, newCard);
 
@@ -84,6 +85,7 @@ class CardServiceTest {
         assertThat(result.getUser()).isEqualTo(testUser);
         assertThat(testUser.getPaymentCards()).hasSize(1);
 
+        verify(cardRepository).save(newCard);
         verify(userRepository).save(testUser);
     }
 
@@ -93,9 +95,11 @@ class CardServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
         when(cardRepository.countByUserId(1L)).thenReturn(4L);
         when(cardRepository.findByNumber(anyString())).thenReturn(Optional.empty());
+        when(cardRepository.save(any(PaymentCard.class))).thenAnswer(inv -> inv.getArgument(0));
 
         cardService.createCard(1L, testCard);
 
+        verify(cardRepository).save(testCard);
         verify(userRepository).save(testUser);
     }
 
